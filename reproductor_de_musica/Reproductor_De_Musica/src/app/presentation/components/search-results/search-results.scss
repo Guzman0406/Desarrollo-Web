@@ -1,0 +1,168 @@
+.results-container {
+  width: 100%;
+  height: 100%;
+}
+
+.results-grid-container {
+  display: grid;
+  grid-template-columns: 2fr 1fr; 
+  gap: 30px;
+}
+
+
+.sidebar-content {
+  background-color: #0a0a0a; 
+  padding: 20px;
+  border-radius: 8px;
+}
+
+.results-section {
+  margin-bottom: 40px;
+}
+
+.section-title {
+  font-size: 1.5rem;
+  font-weight: bold;
+  color: #fff;
+  margin-bottom: 20px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #282828;
+}
+
+// Grid para artistas y álbumes
+.grid-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 20px;
+}
+
+.grid-item {
+  background-color: #181818;
+  padding: 15px;
+  border-radius: 8px;
+  transition: background-color 0.3s;
+  text-align: center;
+
+  &.album-card {
+    cursor: pointer;
+    &:hover {
+      background-color: #282828;
+    }
+  }
+}
+
+.grid-item-image {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background-size: cover;
+  background-position: center;
+  border-radius: 50%;
+  margin-bottom: 15px;
+
+  .album-card & {
+    border-radius: 8px;
+  }
+}
+
+.grid-item-info {
+  min-height: 60px;
+}
+
+.grid-item-name {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #fff;
+  margin-bottom: 5px;
+}
+
+.grid-item-subtitle {
+  font-size: 0.85rem;
+  color: #b3b3b3;
+}
+
+// Lista de canciones
+.song-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.song-item {
+  display: flex;
+  align-items: center;
+  padding: 10px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  border-radius: 8px;
+  margin-bottom: 5px;
+
+  &:hover {
+    background-color: #282828;
+  }
+}
+
+.album-art {
+  width: 50px;
+  height: 50px;
+  object-fit: cover;
+  margin-right: 15px;
+  border-radius: 4px;
+}
+
+.song-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.song-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #fff;
+}
+
+.song-artist {
+  font-size: 0.85rem;
+  color: #b3b3b3;
+}
+
+// Estado vacío
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 20px;
+  text-align: center;
+  min-height: 300px;
+
+  .empty-icon {
+    font-size: 5rem;
+    margin-bottom: 20px;
+    opacity: 0.5;
+  }
+
+  h2 {
+    font-size: 1.8rem;
+    font-weight: bold;
+    color: #fff;
+    margin: 0 0 10px 0;
+  }
+
+  p {
+    font-size: 1rem;
+    color: #b3b3b3;
+    margin: 0;
+    max-width: 400px;
+  }
+}
+
+// Media Query para responsividad
+@media (max-width: 992px) {
+  .results-grid-container {
+    grid-template-columns: 1fr; 
+  }
+
+  .sidebar-content {
+    margin-top: 30px;
+  }
+}

@@ -1,0 +1,44 @@
+.search-container {
+  display: flex;
+  width: 100%;
+  max-width: 500px;
+  margin: 20px auto;
+
+  input {
+    flex-grow: 1;
+    padding: 12px 15px;
+    border: none;
+    border-radius: 50px 0 0 50px;
+    font-size: 1rem;
+    outline: none;
+    background: #282828;
+    color: white;
+
+    &::placeholder {
+      color: #b3b3b3;
+    }
+
+    &:focus {
+      background: #333;
+    }
+  }
+
+  button {
+    padding: 12px 20px;
+    border: none;
+    border-radius: 0 50px 50px 0;
+    background: #1db954;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.2s;
+
+    &:hover {
+      background: #1ed760;
+    }
+
+    &:active {
+      transform: scale(0.98);
+    }
+  }
+}

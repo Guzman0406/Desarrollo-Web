@@ -1,0 +1,190 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable } from '@angular/core';
+import { forkJoin, Observable, map } from 'rxjs';
+import { Album } from '../../domain/models/album.model';
+import { Artist } from '../../domain/models/artist.model';
+import { SearchResult } from '../../domain/models/search-result.model';
+import { Song } from '../../domain/models/song.model';
+import { SongRepository } from '../../domain/ports/song.repository';
+
+interface SpotifySearchResponse {
+  tracks: { items: SpotifyTrack[] };
+  artists: { items: SpotifyArtist[] };
+  albums: { items: SpotifyAlbum[] };
+}
+
+interface SpotifyTrack {
+  id: string;
+  name: string;
+  artists: { id: string; name: string }[];
+  album?: { 
+    id: string;
+    name: string;
+    images: { url: string }[];
+  };
+  preview_url: string | null;
+}
+
+
+interface SpotifyArtist {
+  id: string;
+  name: string;
+  images: { url: string }[];
+}
+
+
+interface SpotifyAlbum {
+  id: string;
+  name: string;
+  artists: { name: string }[];
+  images: { url: string }[];
+}
+
+interface SpotifyRecommendationsResponse {
+  tracks: SpotifyTrack[];
+}
+
+@Injectable({
+  providedIn: 'root',
+})
+export class SpotifyAdapter extends SongRepository {
+  private apiUrl = 'https://api.spotify.com/v1';
+
+  constructor(private http: HttpClient) {
+    super();
+  }
+
+  override search(query: string): Observable<SearchResult> {
+    const params = new HttpParams()
+      .set('q', query)
+      .set('type', 'track,artist,album')
+      .set('limit', '15'); 
+
+    return this.http.get<SpotifySearchResponse>(`${this.apiUrl}/search`, { params }).pipe(
+      map(response => ({
+        songs: this.mapToSongs(response.tracks.items),
+        artists: this.mapToArtists(response.artists.items),
+        albums: this.mapToAlbums(response.albums.items),
+      }))
+    );
+  }
+
+  // Caso de uso: Obtener las canciones de un álbum
+  override getAlbumTracks(albumId: string): Observable<Song[]> {
+    const albumDetails$ = this.http.get<SpotifyAlbum>(`${this.apiUrl}/albums/${albumId}`);
+    const albumTracks$ = this.http.get<{ items: SpotifyTrack[] }>(`${this.apiUrl}/albums/${albumId}/tracks`);
+
+    return forkJoin([albumDetails$, albumTracks$]).pipe(
+      map(([albumDetails, tracksResponse]) => {
+        return tracksResponse.items.map(track => ({
+          id: track.id,
+          title: track.name,
+          artist: track.artists.map(a => a.name).join(', '),
+          album: albumDetails.name,
+          imageUrl: albumDetails.images[0]?.url || '',
+          previewUrl: track.preview_url,
+        }));
+      })
+    );
+  }
+
+  // Caso de uso: Obtener las canciones de un artista
+  override getRecommendations(artistIds: string[]): Observable<Artist[]> {
+    const params = new HttpParams().set('seed_artists', artistIds.join(',')).set('limit', '20');
+
+    return this.http
+      .get<SpotifyRecommendationsResponse>(`${this.apiUrl}/recommendations`, { params })
+      .pipe(
+        map(response => {
+          const artists: Artist[] = [];
+          const artistIds = new Set<string>();
+          response.tracks.forEach(track => {
+            track.artists.forEach(artist => {
+              if (!artistIds.has(artist.id)) {
+                artistIds.add(artist.id);
+                artists.push({
+                  id: artist.id,
+                  name: artist.name,
+                  imageUrl: track.album?.images[0]?.url || '',
+                });
+              }
+            });
+          });
+          return artists;
+        })
+      );
+  }
+
+  // Caso de uso: Obtener una cancion
+  override getTrack(id: string): Observable<Song | null> {
+    return this.http.get<SpotifyTrack>(`${this.apiUrl}/tracks/${id}`).pipe(
+      map(track => {
+        if (!track) return null;
+        return {
+          id: track.id,
+          title: track.name,
+          artist: track.artists.map(a => a.name).join(', '),
+          album: track.album?.name || '',
+          imageUrl: track.album?.images[0]?.url || '',
+          previewUrl: track.preview_url,
+        };
+      })
+    );
+  }
+
+  // Caso de uso: Obtener las canciones top de un artista
+  override getArtistTopTracks(artistId: string): Observable<Song[]> {
+    const params = new HttpParams().set('market', 'ES');
+
+    return this.http
+      .get<{ tracks: SpotifyTrack[] }>(`${this.apiUrl}/artists/${artistId}/top-tracks`, { params })
+      .pipe(
+        map(response => this.mapToSongs(response.tracks))
+      );
+  }
+
+  // Caso de uso: Obtener los álbumes de un artista
+  override getArtistAlbums(artistId: string): Observable<Album[]> {
+    const params = new HttpParams()
+      .set('market', 'ES')
+      .set('limit', '20')
+      .set('include_groups', 'album,single,compilation');
+
+    return this.http
+      .get<{ items: SpotifyAlbum[] }>(`${this.apiUrl}/artists/${artistId}/albums`, { params })
+      .pipe(
+        map(response => this.mapToAlbums(response.items))
+      );
+  }
+
+  // Caso de uso: Mapear los items a canciones
+  private mapToSongs(items: SpotifyTrack[]): Song[] {
+    return items.map(item => ({
+      id: item.id,
+      title: item.name,
+      artist: item.artists.map(a => a.name).join(', '),
+      album: item.album?.name || '',
+      imageUrl: item.album?.images[0]?.url || '',
+      previewUrl: item.preview_url,
+    }));
+  }
+
+  // Caso de uso: Mapear los items a artistas
+  private mapToArtists(items: SpotifyArtist[]): Artist[] {
+    return items.map(item => ({
+      id: item.id,
+      name: item.name,
+      imageUrl: item.images[0]?.url || '',
+    }));
+  }
+
+  // Caso de uso: Mapear los items a álbumes
+  private mapToAlbums(items: SpotifyAlbum[]): Album[] {
+    return items.map(item => ({
+      id: item.id,
+      name: item.name,
+      artist: item.artists.map(a => a.name).join(', '),
+      imageUrl: item.images[0]?.url || '',
+    }));
+  }
+}

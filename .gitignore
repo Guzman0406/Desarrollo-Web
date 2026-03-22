@@ -1,0 +1,19 @@
+# Carpetas de dependencias
+node_modules/
+bower_components/
+vendor/
+
+# Archivos de entorno y secretos
+.env
+*.log
+*.bak
+
+# Archivos de sistema y editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Carpetas de build
+dist/
+build/
